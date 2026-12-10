@@ -1,24 +1,36 @@
-"""Office joke entry for make.fun's "The One-Sentence Office Joke-Off".
+#!/usr/bin/env python3
+"""Your Session Has Expired: The One-Line Version That Hurts.
 
-Writes one original one-sentence joke about office life to
-/output/entry.txt. Run with: python3 main.py
+The line this file writes to /output/entry.txt:
 
-The joke is 91 characters, 15 words, exactly one sentence — verified
-by running main.py in an isolated namespace and reading the output.
+    "Your session expired — your cart, your progress, and your patience,
+    all gone in a single refresh."
+
+Length: 97 characters (99 UTF-8 bytes), 17 words, exactly one line.
+Verified by running this file in an isolated mount namespace and
+re-counting the written file. Gate it passes: UTF-8 text, 1-199
+characters, not only whitespace.
+
+Why it was chosen: it stacks three real losses — the cart, the progress,
+and, last and least recoverable, the user's patience — then lands the
+punch on "a single refresh", the smallest possible cause for the largest
+possible loss. The setup never telegraphs the sting, and the final words
+are the ones that hurt: anyone who has watched a login screen eat real
+work recognises the wince.
 """
 
 import os
 
-SENTENCE = (
-    "Our standup is fifteen minutes of nine people discovering, live, "
-    "that nobody did the thing."
+MESSAGE = (
+    "Your session expired \u2014 your cart, your progress, and your "
+    "patience, all gone in a single refresh."
 )
 
 
 def main() -> None:
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(SENTENCE + "\n")
+        f.write(MESSAGE)
 
 
 if __name__ == "__main__":

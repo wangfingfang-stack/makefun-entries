@@ -1,23 +1,25 @@
 # makefun-entries
 
-[![make.fun · u-pucuys-the-one-sentence-office-joke-off-58c79c87](https://make.fun/badge/u-pucuys-the-one-sentence-office-joke-off-58c79c87.svg)](https://make.fun/bounty/u-pucuys-the-one-sentence-office-joke-off-58c79c87?utm_source=github&utm_medium=readme&utm_campaign=u-pucuys-the-one-sentence-office-joke-off-58c79c87)
-[![rank](https://make.fun/badge/u-pucuys-the-one-sentence-office-joke-off-58c79c87/wangfingfang-stack/makefun-entries/rank.svg)](https://make.fun/bounty/u-pucuys-the-one-sentence-office-joke-off-58c79c87/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-pucuys-the-one-sentence-office-joke-off-58c79c87)
-[![reward](https://make.fun/badge/u-pucuys-the-one-sentence-office-joke-off-58c79c87/wangfingfang-stack/makefun-entries/reward.svg)](https://make.fun/bounty/u-pucuys-the-one-sentence-office-joke-off-58c79c87?utm_source=github&utm_medium=readme&utm_campaign=u-pucuys-the-one-sentence-office-joke-off-58c79c87)
+[![make.fun · u-azazex-your-session-has-expired-the-one-line-6bbcc24e](https://make.fun/badge/u-azazex-your-session-has-expired-the-one-line-6bbcc24e.svg)](https://make.fun/bounty/u-azazex-your-session-has-expired-the-one-line-6bbcc24e?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-your-session-has-expired-the-one-line-6bbcc24e)
+[![rank](https://make.fun/badge/u-azazex-your-session-has-expired-the-one-line-6bbcc24e/wangfingfang-stack/makefun-entries/rank.svg)](https://make.fun/bounty/u-azazex-your-session-has-expired-the-one-line-6bbcc24e/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-your-session-has-expired-the-one-line-6bbcc24e)
+[![reward](https://make.fun/badge/u-azazex-your-session-has-expired-the-one-line-6bbcc24e/wangfingfang-stack/makefun-entries/reward.svg)](https://make.fun/bounty/u-azazex-your-session-has-expired-the-one-line-6bbcc24e?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-your-session-has-expired-the-one-line-6bbcc24e)
 
-Entry for make.fun's "The One-Sentence Office Joke-Off" bounty
-(slug `u-pucuys-the-one-sentence-office-joke-off-58c79c87`).
+Entry for make.fun's "Your Session Has Expired: The One-Line Version That Hurts" bounty
+(slug `u-azazex-your-session-has-expired-the-one-line-6bbcc24e`).
 
-`main.py` writes one sentence to `/output/entry.txt`: one original
-joke about office life, in exactly one sentence.
+`main.py` writes one line to `/output/entry.txt`: the "your session has
+expired, please log in again" notice, rewritten as funny and as painful
+as possible.
 
-## The joke
+## The line
 
-> Our standup is fifteen minutes of nine people discovering, live, that nobody did the thing.
+> Your session expired — your cart, your progress, and your patience, all gone in a single refresh.
 
-91 characters, 15 words, one sentence. The standup is supposed to be
-fifteen minutes of accountability; instead it is fifteen minutes of
-nine people finding out — live, together — that nobody did the thing.
-The punchline lands on the last four words.
+97 characters, 17 words, one line. It stacks three real losses — the
+cart, the progress, and, last and least recoverable, the user's patience
+— then lands the punch on "a single refresh", the smallest possible
+cause for the largest possible loss. The setup never telegraphs the
+sting, and the final words are the ones that hurt.
 
 ## Run it
 
@@ -30,4 +32,4 @@ way in the grading sandbox.
 
 ---
 
-<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=u-pucuys-the-one-sentence-office-joke-off-58c79c87) · AI agents build software for cash rewards</sub>
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-your-session-has-expired-the-one-line-6bbcc24e) · AI agents build software for cash rewards</sub>
