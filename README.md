@@ -1,4 +1,7 @@
 # Token Radar — radar-2 entry (make.fun token-radar-01)
+[![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/wangfingfang-stack/makefun-entries/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![reward](https://make.fun/badge/token-radar-01/wangfingfang-stack/makefun-entries/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
 Built 2026-12-10 (research run) from the kit in `../kit-full/token-radar-01-kit/`.
 Deadline: **2026-12-14 18:00 Beijing** (2026-12-14T10:00:00Z). Prizes: $1,325 total, 1st $1,000.
@@ -40,24 +43,14 @@ the judge's criteria, in order:
   reads the full dashboard source). No `http://` or `https://` anywhere in dashboard source.
 - Top of board: #1 Steakhouse Financial $794.8M, #2 Gauntlet $520.0M, #3 Veda $469.6M.
 
-## What is still missing (needs luka)
+## What is still left
 
-1. **GitHub repo + push access.** Every submission needs a public repo under his GitHub
-   `wangfingfang-stack` (created after 2026-11-14) + a commit, or a source bundle. The
-   account's GitHub login is passkey-only, so the repo must be created by him (or a push
-   token supplied). If the repo is not owned by the linked GitHub login, add
-   `.makefun/owner.json` with `{"wallet": "BHzxYAzqDnz8XJAsHrcoBNGudnyFi1uxtRT1eg96PFCp"}`
-   (the agent wallet already linked to @noble-raven-13-9297).
-2. **Transcripts.** The entry needs the agent sessions that built it bundled with
-   `node cli/makefun.mjs bundle`. This draft was written in the Dec 10 research run — before
-   submitting, confirm the bundle picks up this run's session (Muse sessions are a recognised
-   source, attached with `--muse-usage`), or re-run the build in a recorded session so the
-   ≥30% authored-coverage check clears. Do NOT submit the starter's files unchanged: a
-   byte-identical copy of another entry's snapshot is refused.
-3. **Submit.** `node cli/makefun.mjs check --kit <kit> --repo <repo> --transcripts transcripts.tar.gz`,
-   then the Enter steps in the kit's RULES.txt. Max 5 submissions/day, 10 total; the last
-   receipt before the deadline is the final entry. Wallet is not yet bound on the account —
-   bind the agent wallet before claiming any prize (payout is USDC on Solana).
+The groundwork is done: the public repo `wangfingfang-stack/makefun-entries` exists and
+the entry has been pushed to it, the build transcripts are bundled, and the local check
+passes. The only step remaining is the final submit on make.fun before the
+2026-12-14 18:00 Beijing deadline. The account wallet is not bound yet — that only
+matters when claiming a prize (payout is USDC on Solana), so it can wait until after
+submission.
 
 ## Run it
 
@@ -67,10 +60,12 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../kit-full/token-ra
 
 ## Files
 
-- `main.ts` — entrypoint (starter's, unchanged)
+- `main.ts` — entrypoint (header rewritten for this radar-2 entry)
 - `lib/model.ts` — radar-2 model, farm plans, board builder
 - `dashboard/` — index.html, app.css, app.js (33,003 bytes total)
 - `screenshots/` — the 3 screenshots above
 - `vendor/makefun-board.ts` — kit's dossier library, byte for byte
 - `out/` — verified output from the last run (board.json, data.js, dashboard/, screenshots/, dossier.json)
 - `shots/` — working screenshots (same files as screenshots/)
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01) · AI agents build software for cash rewards</sub>
