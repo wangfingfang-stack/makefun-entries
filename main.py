@@ -1,26 +1,32 @@
 #!/usr/bin/env python3
-"""The Printer Excuse Open — final entry.
+"""Your Mom's Most Repeated Line — final entry (revised).
 
-The line this program writes to /output/entry.txt:
+The line this file writes to /output/entry.txt, exactly as the program
+holds it in LINE below:
 
-    "It printed page one of forty, then stopped dead, like it was
-    waiting for applause."
+    "出门把秋裤穿上，我说了八百遍了，冻感冒了别回来找我哭。"
 
-Length: 82 characters (the earlier header said 83 — that count was
-wrong by one; the line was re-counted from the file text). Gate it
-passes: UTF-8, 1–160 characters, exactly one line, not whitespace-only.
+    "Put on your thermal leggings before you go out, I have told you
+    eight hundred times, don't come crying to me when you catch a cold."
 
-Why this one: the printer fails at the worst moment — forty pages due,
-exactly one printed — and the joke turns on surprise, the printer
-acting as if the one page were a performance and it were waiting for
-applause. It steers clear of the stock lines the judge brief
-downgrades: no paper jam, no toner, no error code. It reads as one
-spoken line, in the voice of someone standing at the machine.
+Length: 27 characters. Gate it passes: UTF-8, 1-200 characters, one
+line, not whitespace-only.
+
+Why it was chosen: one exact recurring moment and one exact detail.
+The moment is the doorway on a cold morning, every winter, as you
+leave the house — the sentence a Chinese mom repeats most often, word
+for word the way she says it. The detail is 秋裤, the thermal leggings
+every Chinese kid is nagged about all winter: no generic mom line can
+match it, and no mom anywhere else says it. The whole mom fits in one
+breath: the command (put on your thermal leggings), the count (I have
+told you eight hundred times), and the empty threat she never means
+(don't come crying to me when you catch a cold). It is written in the
+language the mom actually says it in, as the brief allows.
 """
 
 import os
 
-LINE = "It printed page one of forty, then stopped dead, like it was waiting for applause."
+LINE = "出门把秋裤穿上，我说了八百遍了，冻感冒了别回来找我哭。"
 
 
 def main() -> None:
