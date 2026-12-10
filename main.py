@@ -1,17 +1,17 @@
-"""One Line, One Whole Story — make.fun entry.
+"""Office joke entry for make.fun's "The One-Sentence Office Joke-Off".
 
-Writes one line to /output/entry.txt: a complete tiny story in a
-single sentence (108 characters, 21 words). A man tends his
-neighbour's plants for ten years; the day she finally comes home,
-she does not know him — the change and the ending land in the last
-four words. Deterministic, reads no input.
+Writes one original one-sentence joke about office life to
+/output/entry.txt. Run with: python3 main.py
+
+The joke is 91 characters, 15 words, exactly one sentence — verified
+by running main.py in an isolated namespace and reading the output.
 """
 
 import os
 
 SENTENCE = (
-    "He watered his neighbour's plants for ten years, and on the day "
-    "she finally came home, she asked who he was."
+    "Our standup is fifteen minutes of nine people discovering, live, "
+    "that nobody did the thing."
 )
 
 
