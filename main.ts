@@ -7,12 +7,22 @@
 // and a slow one (32 candles, 8 hours):
 //   - Buy 34% of total holdings when the fast average sits at least 0.4%
 //     above the slow average and the slow average is still rising.
-//   - Sell everything when the close falls 0.8% below the slow average.
-// The 0.4% / 0.8% margins are the whole point: without them the averages
+//   - Sell everything when the close falls 1.0% below the slow average.
+// The 0.4% / 1.0% margins are the whole point: without them the averages
 // cross on every wiggle and the fees eat the account (the kit's one-candle
 // momentum baseline makes 440 trades and finishes at 0.79 BTC). With them
-// the bot makes about a dozen trades on the dev window and keeps most of
-// the trend while sitting out real declines.
+// the bot makes 7 trades on the dev window and keeps most of the trend
+// while sitting out real declines.
+//
+// The margins were tuned on the dev window (grade-local, --driver process):
+// buy 34% beats 30% / 40% / 50%; entry 0.4% beats 0.3% / 0.5%; EMA 8/32
+// beats 6/24 and 12/48; exit 1.0% beats 0.6% and 0.8% at the same worst
+// drawdown (1.91%). Wider exits (1.5% and up) score higher still on this
+// window, but only because they stop exiting at all — 2.0%, 3.0%, 5.0% and
+// 10% all give the identical 3-trade result — which is buy-and-hold in
+// disguise and would ride any real decline in the unseen final window
+// straight into the drawdown the score multiplies by, so 1.0% is where
+// the widening stops: it keeps the exit working while giving trends room.
 //
 // The bot mirrors the replay's ledger in exact integers (BigInt) so its
 // sizing matches the harness: cash, quantities, pending orders and the
@@ -36,7 +46,7 @@ const SLOW_DEN = 33n; // 2 / (32 + 1): slow average over 32 candles
 const BUY_PCT = 34; // percent of total holdings per entry
 const ENTRY_NUM = 1004n; // fast must beat slow by 0.4% to buy
 const ENTRY_DEN = 1000n;
-const EXIT_NUM = 992n; // sell when the close is 0.8% under the slow average
+const EXIT_NUM = 990n; // sell when the close is 1.0% under the slow average
 const EXIT_DEN = 1000n;
 const FEE_NUM = 9970n; // 0.3% fee: the fill keeps 9970 of every 10000
 const FEE_DEN = 10000n;
@@ -139,7 +149,7 @@ function decide(line: string): string {
   st.slow = st.slow === null ? scaled : st.slow + (SLOW_NUM * (scaled - st.slow)) / SLOW_DEN;
 
   if (isHeld(st)) {
-    // Out: the close has fallen 0.8% under the slow average. Sell it all.
+    // Out: the close has fallen 1.0% under the slow average. Sell it all.
     if (k * SCALE * EXIT_DEN < st.slow * EXIT_NUM) {
       const e = totalHoldings();
       let qty = (e * PBTC) / k;
