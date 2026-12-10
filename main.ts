@@ -1,93 +1,197 @@
-// Token launch radar for token-radar-01 (Node 22, standard library only).
+// BTC Ledger bot: slow-trend regime trader.
 //
-// The program reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>),
-// scores every pre-token protocol with the radar-2 model in lib/model.ts, and ranks all
-// 226 of them by implied launch value. It writes the ranked board to /output/board.json,
-// the dashboard's data beside the page, and copies this repository's dashboard/ and
-// screenshots/ to /output. Last, it writes /output/dossier.json, the summary the judge
-// reads, with the vendored make.fun library.
+// Idea: the 0.3% fee punishes churn, and the score multiplies the final BTC by
+// (1 - worst drawdown), so the bot trades rarely, only on a confirmed trend,
+// and gets out when the trend breaks. Per asset it keeps two exponential
+// moving averages of the BTC-quoted closes, a fast one (8 candles, 2 hours)
+// and a slow one (32 candles, 8 hours):
+//   - Buy 34% of total holdings when the fast average sits at least 0.4%
+//     above the slow average and the slow average is still rising.
+//   - Sell everything when the close falls 0.8% below the slow average.
+// The 0.4% / 0.8% margins are the whole point: without them the averages
+// cross on every wiggle and the fees eat the account (the kit's one-candle
+// momentum baseline makes 440 trades and finishes at 0.79 BTC). With them
+// the bot makes about a dozen trades on the dev window and keeps most of
+// the trend while sitting out real declines.
 //
-// The dashboard is a static page, no framework and no network: dashboard/index.html,
-// dashboard/app.css and dashboard/app.js read /output/data.js, which this program writes
-// from the same board. Each ranked protocol carries a farm plan, and the page lets a
-// reader search, filter and sort the board and inspect the model behind each rank.
+// The bot mirrors the replay's ledger in exact integers (BigInt) so its
+// sizing matches the harness: cash, quantities, pending orders and the
+// latest close per asset. An order decided on a line fills at that asset's
+// next candle open, so a pending order is settled when the asset's next
+// line arrives; a line that arrives later than the next step means the
+// order never filled. A buy is sized down when the cash left after pending
+// buys cannot cover it, with one percent of slack so a fill the replay
+// already made but this bot has not seen yet cannot push it over.
 //
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
+// Protocol (agent-fun/btc-ledger/v1): one JSON candle per line on stdin,
+// exactly one JSON decision per line on stdout, nothing else on either
+// stream. A line it cannot read is answered with a hold.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { boardIssue, buildRadar, dataScript, parseSnapshot } from './lib/model.ts';
-import { buildDossier } from './vendor/makefun-board.ts';
+const STEP_MS = 15 * 60_000;
+const SCALE = 1_000_000n; // fixed-point scale for the moving averages
+const FAST_NUM = 2n;
+const FAST_DEN = 9n; // 2 / (8 + 1): fast average over 8 candles
+const SLOW_NUM = 2n;
+const SLOW_DEN = 33n; // 2 / (32 + 1): slow average over 32 candles
+const BUY_PCT = 34; // percent of total holdings per entry
+const ENTRY_NUM = 1004n; // fast must beat slow by 0.4% to buy
+const ENTRY_DEN = 1000n;
+const EXIT_NUM = 992n; // sell when the close is 0.8% under the slow average
+const EXIT_DEN = 1000n;
+const FEE_NUM = 9970n; // 0.3% fee: the fill keeps 9970 of every 10000
+const FEE_DEN = 10000n;
+const PBTC = 10n ** 12n;
+const HOLD_LINE = '{"action":"hold"}\n';
+const PRICE_RE = /^[0-9]{1,20}$/;
+const ASSET_RE = /^[A-Z0-9]{1,20}$/;
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-
-/** The scorer's own caps (reference/gate.json): the text cap shapes the bytes, the rest refuse. */
-const TEXT_MAX_BYTES = 65_536;
-const SCREENSHOT_CAPS = { max: 4, max_bytes: 524_288 };
-const IMAGE_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
-
-/** --name <value> out of the arguments, or the fallback. */
-function arg(name: string, fallback: string): string {
-  const at = process.argv.indexOf(`--${name}`);
-  if (at >= 0 && at + 1 < process.argv.length) return process.argv[at + 1]!;
-  const withEquals = process.argv.find((a) => a.startsWith(`--${name}=`));
-  return withEquals === undefined ? fallback : withEquals.slice(name.length + 3);
+/** What the bot knows about one asset. */
+interface AssetState {
+  fast: bigint | null; // fast average, scaled by SCALE
+  slow: bigint | null; // slow average, scaled by SCALE
+  slowPrev: bigint | null; // slow average one line ago, scaled
+  qty: bigint; // position, in 1e-12 units
+  latestClose: bigint | null; // latest close seen, pBTC per unit
+  pending: { side: 'buy' | 'sell'; spend: bigint; qty: bigint; t: number } | null;
 }
 
-const inputArg = arg('input', '/input');
-const inputFile = inputArg.endsWith('.json') ? inputArg : join(inputArg, 'snapshot.json');
-if (!existsSync(inputFile)) {
-  process.stderr.write(`token radar: no snapshot at ${inputFile}: pass --input <snapshot.json|directory> or mount the sealed /input\n`);
-  process.exit(2);
-}
-const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
+let cash = PBTC; // 1 BTC of paper money, in pBTC
+const assets = new Map<string, AssetState>();
 
-const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
-const { board, radar } = buildRadar(snapshot);
-const issue = boardIssue(board, snapshot);
-if (issue !== null) {
-  process.stderr.write(`token radar: the model wrote a board the gate refuses: ${issue}\n`);
-  process.exit(1);
-}
-
-mkdirSync(out, { recursive: true });
-writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
-writeFileSync(join(out, 'data.js'), dataScript(radar));
-
-/** Copy one directory's regular files into `to`, skipping names that start with a dot. */
-function copyFiles(from: string, to: string): string[] {
-  if (!existsSync(from)) return [];
-  mkdirSync(to, { recursive: true });
-  const copied: string[] = [];
-  for (const name of readdirSync(from)) {
-    if (name.startsWith('.')) continue;
-    const path = join(from, name);
-    if (!statSync(path).isFile()) continue;
-    copyFileSync(path, join(to, name));
-    copied.push(name);
+function stateFor(asset: string): AssetState {
+  let st = assets.get(asset);
+  if (st === undefined) {
+    st = { fast: null, slow: null, slowPrev: null, qty: 0n, latestClose: null, pending: null };
+    assets.set(asset, st);
   }
-  return copied;
+  return st;
 }
 
-copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
-const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
-if (shots.length < 3) {
-  process.stderr.write(`token radar: screenshots/ holds ${shots.length} image${shots.length === 1 ? '' : 's'}: hand in 3, the board, a detail view and a filtered view\n`);
-  process.exit(1);
+const value = (qty: bigint, price: bigint): bigint => (qty * price) / PBTC;
+const afterFee = (x: bigint): bigint => (x * FEE_NUM) / FEE_DEN;
+
+/** Total holdings E: cash plus every position at its latest close, no fee. */
+function totalHoldings(): bigint {
+  let e = cash;
+  for (const st of assets.values()) {
+    if (st.qty > 0n && st.latestClose !== null) e += value(st.qty, st.latestClose);
+  }
+  return e;
 }
-for (const name of shots) {
-  if (!IMAGE_NAME.test(name)) {
-    process.stderr.write(`token radar: screenshots/${name}: a name is letters, digits and . _ -, 1 to 128 characters\n`);
-    process.exit(1);
+
+/** Spend of buys still waiting to fill: that cash is spoken for. */
+function reservedBuys(): bigint {
+  let r = 0n;
+  for (const st of assets.values()) {
+    if (st.pending !== null && st.pending.side === 'buy') r += st.pending.spend;
+  }
+  return r;
+}
+
+/** Whether the bot holds the asset: a position, or a buy waiting to fill. */
+function isHeld(st: AssetState): boolean {
+  if (st.qty > 0n) return true;
+  return st.pending !== null && st.pending.side === 'buy';
+}
+
+function decide(line: string): string {
+  let c: { asset?: unknown; t?: unknown; open?: unknown; close?: unknown };
+  try {
+    c = JSON.parse(line);
+  } catch {
+    return HOLD_LINE;
+  }
+  if (c === null || typeof c !== 'object') return HOLD_LINE;
+  const { asset, t, open, close } = c;
+  if (
+    typeof asset !== 'string' || !ASSET_RE.test(asset) ||
+    !Number.isSafeInteger(t) ||
+    typeof open !== 'string' || !PRICE_RE.test(open) ||
+    typeof close !== 'string' || !PRICE_RE.test(close)
+  ) return HOLD_LINE;
+  const st = stateFor(asset);
+  const o = BigInt(open);
+  const k = BigInt(close);
+
+  // Settle this asset's pending order: it filled at this candle's open when
+  // this line is the very next step, and never filled when the line is later.
+  if (st.pending !== null) {
+    if (t === st.pending.t + STEP_MS) {
+      if (st.pending.side === 'buy') {
+        const qty = (afterFee(st.pending.spend) * PBTC) / o;
+        if (qty > 0n) {
+          cash -= st.pending.spend;
+          st.qty += qty;
+        }
+      } else {
+        cash += afterFee(value(st.pending.qty, o));
+        st.qty -= st.pending.qty;
+      }
+    }
+    st.pending = null;
+  }
+  st.latestClose = k;
+
+  // Move the averages. Both start at the first close seen.
+  const scaled = k * SCALE;
+  st.fast = st.fast === null ? scaled : st.fast + (FAST_NUM * (scaled - st.fast)) / FAST_DEN;
+  st.slowPrev = st.slow;
+  st.slow = st.slow === null ? scaled : st.slow + (SLOW_NUM * (scaled - st.slow)) / SLOW_DEN;
+
+  if (isHeld(st)) {
+    // Out: the close has fallen 0.8% under the slow average. Sell it all.
+    if (k * SCALE * EXIT_DEN < st.slow * EXIT_NUM) {
+      const e = totalHoldings();
+      let qty = (e * PBTC) / k;
+      if (qty >= st.qty) qty = st.qty;
+      if (qty === 0n || st.qty === 0n) return HOLD_LINE;
+      st.pending = { side: 'sell', spend: 0n, qty, t };
+      return '{"action":"sell","pct":100}\n';
+    }
+    return HOLD_LINE;
+  }
+
+  // In: the fast average beats the slow one by 0.4% and the slow one is rising.
+  const slowRising = st.slowPrev !== null && st.slow > st.slowPrev;
+  if (slowRising && st.fast * ENTRY_DEN > st.slow * ENTRY_NUM) {
+    const e = totalHoldings();
+    let pct = BUY_PCT;
+    const want = (e * BigInt(pct)) / 100n;
+    const avail = cash - reservedBuys();
+    if (want > avail) {
+      // Cash left cannot cover 34%: take what is there, less one percent
+      // of slack for a fill the replay made that this bot has not seen.
+      pct = Number((avail * 100n) / e) - 1;
+      if (pct < 20) return HOLD_LINE;
+    }
+    const spend = (e * BigInt(pct)) / 100n;
+    st.pending = { side: 'buy', spend, qty: 0n, t };
+    return `{"action":"buy","pct":${pct}}\n`;
+  }
+  return HOLD_LINE;
+}
+
+/**
+ * Lines of stdin, split on "\n" alone and decoded as UTF-8. A last line
+ * with no newline is yielded too; an empty line is a line. Each line is
+ * answered before the next is read.
+ */
+async function* stdinLines(): AsyncGenerator<string> {
+  let rest: Buffer = Buffer.alloc(0);
+  for await (const chunk of process.stdin as AsyncIterable<Buffer>) {
+    rest = rest.length === 0 ? chunk : Buffer.concat([rest, chunk]);
+    for (let nl = rest.indexOf(0x0a); nl !== -1; nl = rest.indexOf(0x0a)) {
+      yield rest.subarray(0, nl).toString('utf8');
+      rest = rest.subarray(nl + 1);
+    }
+  }
+  if (rest.length > 0) yield rest.toString('utf8');
+}
+
+for await (const line of stdinLines()) {
+  // Wait for the pipe to take the answer before reading on: one line out
+  // per line in, in lockstep.
+  if (!process.stdout.write(decide(line))) {
+    await new Promise<void>((resolve) => process.stdout.once('drain', resolve));
   }
 }
-
-// The dossier is written last: the scorer rebuilds it from this /output and compares bytes.
-writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: { max_files: 400, max_bytes: 4_194_304 } }));
-
-process.stdout.write(
-  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside)\n` +
-    `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
-);
