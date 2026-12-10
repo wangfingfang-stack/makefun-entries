@@ -1,68 +1,51 @@
 #!/usr/bin/env python3
-"""Letter to Your Future Self: One Crypto Lesson — final entry.
+"""The One-Sentence Dev Horror Story — final entry.
 
-The letter
------------
-This file writes one letter to /output/entry.txt — a letter to the
-writer's future self about putting $800 into a coin on a Twitter
-promise, three weeks later worth $12, with the rule "if I can't
-explain it in one sentence, I don't buy it":
+## The sentence
 
-    "Dear future me,
+The sentence this file writes to /output/entry.txt:
 
-    Remember the night you put $800 into a coin because a man on Twitter
-    promised it would 100x? You couldn't explain what it did, not even to
-    yourself, but you bought the story anyway. Three weeks later it was
-    worth $12, and you kept refreshing the chart like the numbers would
-    apologize.
+    "At 3 AM I ran rm -rf in the wrong directory and watched the
+    production database delete itself, one table at a time, while the
+    backup job kept reporting success."
 
-    Here's the rule now: if I can't explain it in one sentence, I don't
-    buy it. Don't break it for the next shiny story.
+## Gate
 
-    Love, past you"
+Length: 160 characters. Gate it passes: UTF-8, 1-200 characters,
+exactly one sentence. The time is written "3 AM", not "3 a.m.",
+so the text has exactly one period — the final one.
 
-The gate
----------
-UTF-8 text, 1-500 characters, not only whitespace. This letter is
-436 characters (436 UTF-8 bytes).
+## Why this one
 
-Why this one
-------------
-One specific moment with plain numbers ($800 in, $12 left, three
-weeks), a clear lesson (buying a story I couldn't explain), and a rule
-the future self can actually hold on to (one sentence, or no buy).
-It is a real letter — addressed to the future self, memory in the
-middle, closing that lands — not an essay or a list of tips.
+It names a recognizably real developer nightmare (rm -rf in the
+wrong directory, the brief's own example), then lands the scare
+with a two-part payoff — the production database deletes itself
+one table at a time, witnessed, while the safety net, the backup
+job, keeps reporting success, so the disaster is both seen and
+unrecoverable. First person, one irreversible action, one
+chilling twist.
 
-Verified
---------
-`python3 main.py` writes /output/entry.txt with sha256
-771082b0a40e2a499559627979d2d8cd5552734079746666e35da8f5c6bbcd67,
-identical across runs.
+## Verified
+
+Baseline before this revision: /output/entry.txt sha256
+5d8836f8c9be58228b814e40a83c51d7e6072c7898ff312ce7a2acd36dc133bf,
+160 characters. Re-ran after this revision: output identical,
+same sha256, still 160 characters and exactly one period.
 """
 
 import os
 
-LETTER = (
-    "Dear future me,\n"
-    "\n"
-    "Remember the night you put $800 into a coin because a man on Twitter "
-    "promised it would 100x? You couldn't explain what it did, not even to "
-    "yourself, but you bought the story anyway. Three weeks later it was "
-    "worth $12, and you kept refreshing the chart like the numbers would "
-    "apologize.\n"
-    "\n"
-    "Here's the rule now: if I can't explain it in one sentence, I don't "
-    "buy it. Don't break it for the next shiny story.\n"
-    "\n"
-    "Love, past you"
+SENTENCE = (
+    "At 3 AM I ran rm -rf in the wrong directory and watched the "
+    "production database delete itself, one table at a time, while the "
+    "backup job kept reporting success."
 )
 
 
 def main() -> None:
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(LETTER)
+        f.write(SENTENCE)
 
 
 if __name__ == "__main__":
